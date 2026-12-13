@@ -83,8 +83,8 @@ def energy(  # noqa: PLR0912
             # Zeeman split case
             delta = 0.5 * g * muB_eV_per_T * H_a
 
-            E_up = E - delta
-            E_down = E + delta
+            E_up = E + delta
+            E_down = E - delta
 
             n_up = distribution(
                 E, mu, k_BT, delta=delta, spin_shift=1, dist_type=distro_str, U=row_U
