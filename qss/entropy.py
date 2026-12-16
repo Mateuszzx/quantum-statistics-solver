@@ -16,6 +16,20 @@ def safe_log(x: np.ndarray) -> np.ndarray:
         return np.where(x > 0, np.log(x), 0.0)
 
 
+def _entropy_nflb(n_up: np.ndarray, n_down: np.ndarray) -> np.ndarray:
+    n_total = n_up + n_down
+    n_hole = np.maximum(1.0 - n_total, 0.0)
+
+    return np.array(
+        (1 - n_up) * safe_log(1 - n_up)
+        + (1 - n_down) * safe_log(1 - n_down)
+        - 2 * n_up * safe_log(n_up)
+        - 2 * n_down * safe_log(n_down)
+        + n_total * safe_log(n_total)
+        - 2 * n_hole * safe_log(n_hole)
+    )
+
+
 def entropy_single_channel(n: np.ndarray, distro: str) -> np.ndarray:
     """
     Calculate entropy per k-state for a single spin channel.
@@ -31,6 +45,10 @@ def entropy_single_channel(n: np.ndarray, distro: str) -> np.ndarray:
     np.ndarray
         Entropy values per k-state.
     """
+    if distro == "NFLB":
+        # Equal spin occupations contribute half the total entropy each.
+        return 0.5 * _entropy_nflb(n, n)
+
     # Precompute logs
     ln_n = safe_log(n)
     ln_1_n = safe_log(1 - n)
@@ -42,11 +60,6 @@ def entropy_single_channel(n: np.ndarray, distro: str) -> np.ndarray:
         case "FLB":
             # FLB: S = S_fermion + n ln 2
             return -n * ln_n - (1 - n) * ln_1_n + n * np.log(2)  # type: ignore[no-any-return]
-        case "NFLB":
-            # NFLB (valid for n_tot <= 1, i.e., n_single <= 0.5)
-            # S_single(x) = -x ln x + x ln 2 + (1-x) ln(1-x) - (1-2x) ln(1-2x)
-            ln_1_2n = safe_log(1 - 2 * n)
-            return -n * ln_n + n * np.log(2) + (1 - n) * ln_1_n - (1 - 2 * n) * ln_1_2n  # type: ignore[no-any-return]
         case _:
             raise ValueError(f"Unknown distribution: {distro}")
 
@@ -95,6 +108,8 @@ def calculate_entropy_k(
                 + (1 - n_up) * ln_1_n_up
                 + (1 - n_down) * ln_1_n_down
             )
+        case "NFLB":
+            return _entropy_nflb(n_up, n_down)
         case "SSL":
             # SSL: S = -n_up ln n_up - n_down ln n_down - (1 - n_up - n_down) ln(1 - n_up - n_down)
             n_hole = 1.0 - n_up - n_down
