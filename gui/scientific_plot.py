@@ -126,6 +126,7 @@ class ScientificPlotter:
         g: float,
         mu_B: float,
         N: Optional[int] = None,
+        U: float = 0.0,
     ) -> float:
         _solver_options = (
             so.brent_defaults(
@@ -144,6 +145,7 @@ class ScientificPlotter:
             kBT_vals=[kBT],
             H_a_vals=[H],
             E=e_k,
+            U_vals = [float(U)],
             N=N,
             g=g,
             muB_eV_per_T=mu_B,
@@ -297,7 +299,7 @@ class ScientificPlotter:
                 # Prepare data for this configuration
                 data_per_distro = {}
                 for distro in distributions:
-                    mu = self._calculate_mu(e_k, distro, n_val, kBT, H, g, mu_B, N)
+                    mu = self._calculate_mu(e_k, distro, n_val, kBT, H, g, mu_B, N, U=U)
 
                     n_k_plus = dist.distribution(
                         e_k,
